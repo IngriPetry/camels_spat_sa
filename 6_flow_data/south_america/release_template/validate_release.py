@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the final v4 release without reading v3 or raw provider folders.
+"""Verify the discharge release without reading archives or raw provider folders.
 
 Run from any directory with NumPy and pandas installed. Discharge and quality
 mask hashes, chosen identities, availability, source decisions, outlet links,
@@ -587,7 +587,7 @@ def main():
             and {r["site_id"] for r in selected} == keep
         )
         assert all(r == by_id[r["site_id"]] for r in selected)
-    plots = ROOT / "plots_v4_standalone"
+    plots = ROOT / "plots"
     provenance = json.loads((plots / "input_provenance.json").read_text())
     assert len(provenance["input_files"]) == 5
     for item in provenance["input_files"]:
@@ -658,7 +658,7 @@ def main():
     }
     report = dict(
         passed=True,
-        release="v4",
+        release=EXPECTED["version"],
         release_date="2026-12-07",
         observation_assessment_date="2026-12-03",
         station_counts=EXPECTED["counts"],

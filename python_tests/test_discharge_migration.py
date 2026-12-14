@@ -18,7 +18,11 @@ spec.loader.exec_module(config)
 
 class MigrationChecks(unittest.TestCase):
     def test_scientific_code_preserved(self):
-        adapted = {"rebuild/rebuild.py", "rebuild/src/config.py", "rebuild/steps/publish_release.py"}
+        adapted = {
+            "rebuild/rebuild.py", "rebuild/src/config.py", "rebuild/steps/publish_release.py",
+            "release_template/validate_release.py",
+            "release_template/plots/plot_data_availability.py",
+        }
         checked = 0
         with (BASE / "MIGRATION_MANIFEST.csv").open() as handle:
             for row in csv.DictReader(handle):

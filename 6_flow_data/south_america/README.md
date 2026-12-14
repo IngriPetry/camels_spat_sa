@@ -1,9 +1,13 @@
 # South America discharge processing
 
-This directory owns the complete discharge curation workflow migrated from the
-independent CAMELS-SPAT-SA v4 release dated 7 December 2026. It rebuilds from
-original provider observations and bundled source inputs. It does not consume
-v4 station tables, observation exports, or earlier measured-date caches.
+This workflow is maintained in
+[CAMELS-SPAT-SA](https://github.com/IngriPetry/camels_spat_sa), a fork of
+[CAMELS-SPAT](https://github.com/CH-Earth/camels_spat) for South America.
+
+This directory owns the South America discharge curation workflow. It builds
+from locally downloaded provider observations and bundled supporting inputs.
+No earlier release, station table, observation export, or measured-date cache
+is required. Downloading observations is a separate step.
 
 Run commands from the repository root with Python 3.11 or newer:
 
@@ -33,8 +37,8 @@ environment, avoiding inherited settings from a different Conda environment.
 | CAMELS-SPAT metadata | `../processing_data/camels-spat-data/` |
 | Station working observations | `../processing_data/camels-spat-data/basin_data/<site_id>/observations/` |
 
-The raw observations and independent `v4` are protected from writes. Rebuild
-subprocesses also reject reads from `v4` and `v3`. The bulk provider collection
+Raw observations and archived releases are protected from writes. Rebuild
+subprocesses also reject reads from archived releases. The bulk provider collection
 remains outside Git. Immutable metadata, five indispensable source recoveries, saved human
 decisions, and regression fixtures are retained under `rebuild/inputs/` and
 `rebuild/tests/` (approximately 20 MB for the migrated package).
@@ -60,7 +64,8 @@ decisions, and regression fixtures are retained under `rebuild/inputs/` and
 
 `MIGRATION_MANIFEST.csv` records original paths and hashes before the path adapters
 and credential redaction were introduced. Scientific curation modules remain
-byte-identical to their v4 counterparts. Of the 50 bundled inputs, the archived
+byte-identical to their archived counterparts. Presentation and packaging files
+have been adapted to the repository layout. Of the 50 bundled inputs, the archived
 Venezuela `landing.html` has its embedded HydroShare Google Picker API key
 replaced with a placeholder. This browser integration is unused by the discharge
 rebuild; no station metadata or observations were changed. `rebuild/INPUT_MANIFEST.csv`
@@ -71,7 +76,7 @@ and run. New run logs are generated in the configured workspace and release.
 ## Rebuilding and resuming
 
 The assessed observation cutoffs and scientific selection rules remain frozen
-to reproduce v4. All 57,933 source/timestep date sets, the 761 normalized DGA
+to reproduce the assessed observation snapshot. All 57,933 source/timestep date sets, the 761 normalized DGA
 records, source-value samples, selected identities, and saved decisions must
 match the bundled expectations. Deliberate new observations or rule changes
 require reviewing the expectations for a subsequent dataset version.
@@ -90,12 +95,12 @@ the driver does not delete it automatically.
 
 Exported releases carry their own `discharge_build_config.json` with relative
 paths and fresh workspace/output defaults. Their `rebuild/rebuild.py` can run
-independently of this repository as well as independently of archived v4.
+independently of this repository.
 
 ## Master metadata
 
-The metadata command uses the independently rebuilt release, not the archived
-v4 folder. It creates `camels_spat_metadata.csv`, `camels_spat_unusable.csv`,
+The metadata command reads the configured discharge release. It creates
+`camels_spat_metadata.csv`, `camels_spat_unusable.csv`,
 `discharge_products.csv`, and `discharge_metadata_provenance.json`.
 
 There is one row per unique outlet. `site_id` and `Station_id` preserve the full

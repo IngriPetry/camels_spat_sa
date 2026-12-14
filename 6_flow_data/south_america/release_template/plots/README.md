@@ -1,6 +1,6 @@
-# CAMELS-SPAT South America v4 standalone plots
+# CAMELS-SPAT-SA discharge plots
 
-This folder contains an editable notebook, a batch script and five local data inputs. It produces the final v4 availability figures and simulation-window tests: 7,166 daily stations, 4,074 subdaily stations and a spatial catalogue of 8,574 unique outlets. The files can be moved independently of the main release. No raw observations, other project versions or internet connection are required after installing the listed Python packages.
+This folder contains an editable notebook, a batch script and five local data inputs. It produces discharge availability figures and simulation-window tests: 7,166 daily stations, 4,074 subdaily stations and a spatial catalogue of 8,574 unique outlets. The files can be moved independently of the main release. No raw observations, other project versions or internet connection are required after installing the listed Python packages.
 
 ## Use
 

@@ -190,10 +190,10 @@ delineation/data_availability.csv,valid_days_1990_2019,Distinct valid dates from
 delineation/data_availability.csv,effective_years_1990_2019,Selected-outlet-source measured dates in 1990–2019 divided by 365.25.,years
 delineation/data_availability.csv,valid_days_2000_2019,Distinct valid dates from the selected outlet source within 2000–2019.,days
 delineation/data_availability.csv,effective_years_2000_2019,Selected-outlet-source measured dates in 2000–2019 divided by 365.25.,years
-daily/products.csv,original_archive,Original source archive filename where recorded; does not require the archive to use v4.,text
+daily/products.csv,original_archive,Original source archive filename where recorded; the source archive is not needed to use the release.,text
 daily/products.csv,original_archive_sha256,SHA-256 of the original source archive where recorded.,SHA-256
 daily/products.csv,original_file_sha256,"SHA-256 of the original source file where recorded, distinct from the packaged-product hash.",SHA-256
-subdaily/products.csv,original_archive,Original source archive filename where recorded; does not require the archive to use v4.,text
+subdaily/products.csv,original_archive,Original source archive filename where recorded; the source archive is not needed to use the release.,text
 subdaily/products.csv,original_archive_sha256,SHA-256 of the original source archive where recorded.,SHA-256
 subdaily/products.csv,original_file_sha256,"SHA-256 of the original source file where recorded, distinct from the packaged-product hash.",SHA-256
 daily/stations_basic.csv,site_id,"Public station identifier, preserved from this timestep station catalogue.",text

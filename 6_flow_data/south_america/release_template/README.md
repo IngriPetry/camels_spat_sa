@@ -1,6 +1,14 @@
-# CAMELS-SPAT South America, v4
+# CAMELS-SPAT-SA discharge
 
-Release date: 7 December 2026. V4 contains the decided daily and subdaily station datasets and a spatial catalogue for catchment delineation. It packages the validated v3 results, including the 130 Venezuelan daily stations and 570 Chilean DGA subdaily stations. No new eligibility or duplicate decisions were introduced during packaging, and the original discharge values and quality information were preserved.
+Processing code is maintained in
+[CAMELS-SPAT-SA](https://github.com/IngriPetry/camels_spat_sa), a South America
+fork of [CAMELS-SPAT](https://github.com/CH-Earth/camels_spat).
+
+Reference snapshot: 7 December 2026. This release contains daily and subdaily
+station datasets and a spatial catalogue for catchment delineation, including
+130 Venezuelan daily stations and 570 Chilean DGA subdaily stations. The rebuild
+applies the bundled eligibility, duplicate and source-selection rules to local
+provider observations, preserving their original discharge values and quality information.
 
 | Catalogue | Stations | Discharge products |
 |---|---:|---:|
@@ -12,7 +20,7 @@ The source observations were assessed through 3 December 2026, with each collect
 
 ## Files to use
 
-- [CAMELS-SPAT-SA-v4-filtering-and-duplicate-rules.docx](CAMELS-SPAT-SA-v4-filtering-and-duplicate-rules.docx): Word document with separate daily and subdaily filtering, duplicate and main-source selection rules.
+- [CAMELS-SPAT-SA-filtering-and-duplicate-rules.docx](CAMELS-SPAT-SA-filtering-and-duplicate-rules.docx): Word document with separate daily and subdaily filtering, duplicate and main-source selection rules.
 - `daily/stations.csv`: final daily stations, source identity, physical metadata and data availability.
 - `subdaily/stations.csv`: equivalent final subdaily catalogue.
 - `daily/stations_basic.csv` and `subdaily/stations_basic.csv`: simplified station lists with exactly `site_id, latitude, longitude, name, country, source, delineation_status`. `source` retains that timestep catalogue's selected provider.
@@ -24,7 +32,7 @@ The source observations were assessed through 3 December 2026, with each collect
 - `delineation/station_crosswalk.csv`: links each daily/subdaily station ID to its unique delineation ID.
 - [delineation/previous_run_status/README.md](delineation/previous_run_status/README.md): historical v1 delineation statuses matched to the current outlets, with failed/unfinished follow-up lists and unresolved associations.
 - `delineation/data_availability.csv`: effective years for the selected outlet source in 1980–2019, 1990–2019 and 2000–2019.
-- `plots_v4_standalone/`: the editable notebook, batch plotting script, five local inputs and final figures/maps.
+- `plots/`: the editable notebook, batch plotting script, five local inputs and final figures/maps.
 - [dams/README.md](dams/README.md): supplied GDW v1.0 dam inventory, South American attribute tables and map. This ancillary assessment does not change station selection.
 - `rebuild/`: raw-data rebuild code, immutable source metadata, saved choices and regression checks. See `rebuild/README.md`.
 - `data_dictionary.csv`: definitions and units of every published table column.
@@ -74,7 +82,7 @@ Duplicate confirmation applies only between providers. Different IDs within one 
 
 KGE support requires at least 365 overlapping dates, at least 100 overlapping dates with Q greater than 0.01 m³/s in either series, and at least 20 distinct values in each series. The lower KGE across reference directions is used. Naturalized and ordinary observed products are not compared. Unresolved pairs were addressed by the preserved human choices. There are no pending duplicate pairs in this release.
 
-Automatic main-source selection uses more valid measured dates, then the latest valid observation and a stable provider identifier. CR2 is preferred to DGA when counts and periods are identical. Explicit source/product choices take precedence. The resulting identities and selected sources were frozen for v4; packaging did not rerun curation.
+Automatic main-source selection uses more valid measured dates, then the latest valid observation and a stable provider identifier. CR2 is preferred to DGA when counts and periods are identical. Explicit source/product choices take precedence. Bundled regression expectations verify the resulting identities and selected sources against the assessed observation snapshot.
 
 ## Delineation and simulation-period selections
 
@@ -89,25 +97,38 @@ For these spatial selections only, valid dates are pooled across daily and subda
 
 ## Figures and editable notebook
 
-Open `plots_v4_standalone/plot_data_availability.ipynb` or run `python plots_v4_standalone/plot_data_availability.py`. The plotting folder can be moved by itself after installing its listed packages. It does not read v3, raw provider data or the discharge folders.
+Open `plots/plot_data_availability.ipynb` or run `python plots/plot_data_availability.py`. The plotting folder can be moved by itself after installing its listed packages. It reads its own five bundled inputs.
 
 The package contains 64 individual PNGs: 32 daily/subdaily distribution and rolling-window figures, three minimum-data requirement curves, 24 daily/subdaily maps and five outlet maps. The existing 20- and 30-year rolling-window plots count stations with at least ten effective years. The new curves test minimum effective-year requirements in 1980–2019, 1990–2019 and 2000–2019 for daily stations, subdaily stations and unique outlets. These are sensitivity analyses, not additional catalogue filters. Maps use `plasma_r`; stations below a displayed selection threshold are grey. No PDFs are produced.
 
 ## Rebuild from raw observations
 
-Run `python rebuild/rebuild.py --check` to check the code, scientific packages and bundled input hashes, then `python rebuild/rebuild.py --workers 4` to rebuild the release. The default raw folder is `../ALL_RAW_DATA_CAMELS_SPAT_SA_Q/`; generated work goes to `../.v4_rebuild_work/` and the rebuilt release goes to `../v4_rebuilt/`. The published v4 is not overwritten. Paths can be supplied with `--raw-root`, `--workspace` and `--output`.
+In an exported release, run `python -B rebuild/rebuild.py --check` to check the
+code, scientific packages and bundled input hashes, then
+`python -B rebuild/rebuild.py --workers 4` to rebuild. Paths are configured in
+the exported `discharge_build_config.json`; the raw observations, generated
+workspace and next release have separate locations. Existing completed releases
+are not overwritten. Paths can also be supplied with `--raw-root`, `--workspace`
+and `--output`.
 
-The rebuild reads original observations again, repeats the DGA and Venezuela processing, independently assesses daily/subdaily availability, recalculates duplicates, replays the saved decisions, generates the unique delineation catalogue and regenerates the plots. It does not read v3 or old plotting folders. Original metadata, five indispensable observation recoveries and the saved human choices are bundled under `rebuild/inputs/`. Source-reader configuration and regression expectations reproduce the decided observation snapshot; see [the rebuild guide](rebuild/README.md) for stages, resuming and deliberate updates.
+In the code repository, use `python -B 6_flow_data/run_south_america.py check`
+and `python -B 6_flow_data/run_south_america.py rebuild` from its root. Defaults
+in `0_config/discharge_south_america.json` read
+`../ALL_RAW_DATA_CAMELS_SPAT_SA_Q/` and write the workspace to
+`../processing_data/temp/discharge_rebuild/` and the release to
+`../processing_data/release/discharge/`. Downloading observations is a separate step.
+
+The rebuild reads original observations again, repeats the DGA and Venezuela processing, independently assesses daily/subdaily availability, recalculates duplicates, replays the saved decisions, generates the unique delineation catalogue and regenerates the plots. Earlier releases are not required. Original metadata, five indispensable observation recoveries and the saved human choices are bundled under `rebuild/inputs/`. Source-reader configuration and regression expectations reproduce the assessed observation snapshot; see [the rebuild guide](rebuild/README.md) for stages, resuming and deliberate updates.
 
 ## Verification
 
-Run `python validate_release.py` from this folder, or provide its full path from another working directory. The checks do not require v3 or the original provider folders. Every published discharge product and valid-date mask is checked by SHA-256. Main-source availability and completeness are recomputed from the date arrays, all decided identities and explicit choices are verified, and outlet links and simulation-period selections are checked independently. Provider/statistic samples check that admitted dates occur in actual numeric discharge observations. Plotting inputs are reconciled with the recomputed counts.
+Run `python validate_release.py` from this folder, or provide its full path from another working directory. The checks use the exported release alone. Every published discharge product and valid-date mask is checked by SHA-256. Main-source availability and completeness are recomputed from the date arrays, all decided identities and explicit choices are verified, and outlet links and simulation-period selections are checked independently. Provider/statistic samples check that admitted dates occur in actual numeric discharge observations. Plotting inputs are reconciled with the recomputed counts.
 
 Editing the notebook or regenerating plots changes the hashes of those files. Keep an untouched release copy for comparison when creating edited derivatives.
 
 The published folders contain final tables, observations, quality companions, documentation and plots. The `rebuild/` folder contains the source code and immutable inputs needed to reproduce them. Generated inventories, candidate tables and date caches are written to a separate workspace, keeping them out of the release catalogues. Raw provider collections remain unchanged.
 
-The raw-data rebuild was tested on 7 December 2026 with access to v3 and the old plotting folders blocked. All 57,933 source/timestep measured-date sets matched, all 761 normalized DGA station records matched in every observation field, and 462,219 original value samples were verified across 14,455 products. The rebuilt release reproduced the decided station identities, source/product choices, unique outlets and all 64 figures/maps. See [the raw rebuild verification report](rebuild/validation_report.json). The original raw provider folder is the only external data folder needed for rebuilding; it is not needed to use the published datasets or standalone plots.
+The archived raw-data rebuild verification was recorded on 7 December 2026 with access to earlier releases and old plotting folders blocked. All 57,933 source/timestep measured-date sets matched, all 761 normalized DGA station records matched in every observation field, and 462,219 original value samples were verified across 14,455 products. The rebuilt release reproduced the decided station identities, source/product choices, unique outlets and all 64 figures/maps. See [the archived raw rebuild verification report](rebuild/validation_report.json). The original raw provider folder is the only external data folder needed for rebuilding; it is not needed to use the published datasets or standalone plots.
 
 ## Stations by country
 

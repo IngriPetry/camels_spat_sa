@@ -1,4 +1,12 @@
-# Flow data downloads
+# Discharge data
+
+For South America, use the [CAMELS-SPAT-SA discharge workflow](south_america/README.md).
+It processes locally downloaded observations into a validated release and
+station observation folders. Downloading provider observations is a separate step.
+
+The USGS and Water Survey of Canada download notes below are inherited from
+[CAMELS-SPAT](https://github.com/CH-Earth/camels_spat), the original repository
+from which [CAMELS-SPAT-SA](https://github.com/IngriPetry/camels_spat_sa) was forked.
 
 ## USGS metadata
 We strip the header from USGS data downloads to ease the downloading process: instead of downloading a full file and modifying it later, we can now directly load the data into a Pandas dataframe. An example header is stored here for future reference:

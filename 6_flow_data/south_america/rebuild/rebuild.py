@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Rebuild the decided v4 daily/subdaily datasets from local source observations.
+"""Build the daily/subdaily discharge datasets from local source observations.
 
-Generated working files and the rebuilt release are separate from the published
-v4. No previous release, previous station table or previous date cache is read.
+Generated working files and the release are separate from the source inputs.
+No previous release, previous station table or previous date cache is read.
 """
 from pathlib import Path
 import argparse, csv, hashlib, json, os, shutil, subprocess, sys

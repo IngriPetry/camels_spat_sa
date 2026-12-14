@@ -1,35 +1,38 @@
-# Rebuilding CAMELS-SPAT South America v4
+# Rebuilding CAMELS-SPAT-SA discharge
 
-> Repository migration: use `../README.md` for the current commands and paths.
-> The driver now reads `0_config/discharge_south_america.json` and writes to
-> `processing_data/`. The original scientific workflow description follows;
-> its historical default paths and validation report describe the source v4.
-
-This folder contains the source readers, filtering and identity rules needed to rebuild the decided v4 release from local observations. It reads the raw provider folder beside v4 and the original metadata and observation recoveries bundled here. No v3 folder, earlier station table, earlier measured-date cache or old plotting folder is required.
+This folder contains the source readers, filtering and identity rules needed to
+build the daily and subdaily discharge release from local observations. It reads
+the configured raw provider folder and the metadata and observation recoveries
+bundled here. Earlier releases, station tables, measured-date caches and plotting
+folders are not required. The workflow does not download observations.
 
 ## Run
 
-Use Python 3.11 or newer and install the packages in `requirements.txt`. Preflight includes seven rule and reporting-time checks. From the v4 folder:
+Use Python 3.11 or newer and install the packages in `requirements.txt`.
+Preflight includes seven rule and reporting-time checks. From the repository root:
 
 ```bash
-python rebuild/rebuild.py --check
-python rebuild/rebuild.py --workers 4
+python -B 6_flow_data/run_south_america.py check
+python -B 6_flow_data/run_south_america.py rebuild --workers 4
 ```
 
-The default paths are relative to the installed package:
+`0_config/discharge_south_america.json` defines paths relative to the repository:
 
 | Purpose | Default location |
 |---|---|
 | Original provider observations | `../ALL_RAW_DATA_CAMELS_SPAT_SA_Q/` |
-| Generated work and diagnostics | `../.v4_rebuild_work/` |
-| Rebuilt release for comparison | `../v4_rebuilt/` |
+| Generated work and diagnostics | `../processing_data/temp/discharge_rebuild/` |
+| Curated discharge release | `../processing_data/release/discharge/` |
 
-The published v4 is not overwritten. The driver refuses to place its output inside the raw folder, and its subprocess guard prevents writes to raw observations and reads from v3 or the old plots package. The raw-data rebuild can take substantially longer than plotting because it parses the original records again.
+Existing completed releases are not overwritten. The driver refuses to place
+its output inside the raw folder, and its subprocess guard prevents writes to
+raw observations and reads from archived releases. The raw-data rebuild can take
+substantially longer than plotting because it parses the original records again.
 
 Other paths can be supplied explicitly:
 
 ```bash
-python rebuild/rebuild.py \
+python -B 6_flow_data/run_south_america.py rebuild \
   --raw-root /path/to/ALL_RAW_DATA_CAMELS_SPAT_SA_Q \
   --workspace /path/to/generated_work \
   --output /path/to/rebuilt_release \
@@ -37,6 +40,11 @@ python rebuild/rebuild.py \
 ```
 
 Use `--start-at STEP` after correcting a failed step, retaining that run's generated workspace. `--stop-after STEP` runs only through a selected stage. A workspace belongs to one set of raw, package and output paths. Start with a new workspace when changing those paths. The final output directory must not already exist. Use the driver's `--help` to list the stage names.
+
+An exported release has its own `discharge_build_config.json`. From that release
+folder, use `python -B rebuild/rebuild.py --check` and
+`python -B rebuild/rebuild.py --workers 4`. Its configured paths are relative to
+the exported release; generated work and the next release remain separate.
 
 ## Processing stages
 
@@ -52,7 +60,10 @@ Use `--start-at STEP` after correcting a failed step, retaining that run's gener
 
 Rebuilt discharge CSVs preserve provider fields and source-clock text, so their column layout and compression bytes can differ from the earlier packaged copies. Daily statistical values are checked by their reported calendar day, including daylight-saving reporting times; native values are checked at exact recorded timestamps. Station identities, measured-date sets, source choices and the original discharge samples must match the decided release.
 
-The availability and duplicate thresholds are described in the main v4 README. The observation cutoffs reproduce the assessed source snapshots through 3 December 2026; running the scripts later does not extend those cutoffs.
+The availability and duplicate thresholds are described in
+`release_template/README.md` in the code package, or the top-level `README.md`
+in an exported release. The observation cutoffs reproduce the assessed source
+snapshots through 3 December 2026; running the scripts later does not extend those cutoffs.
 
 ## Files retained here
 
@@ -62,7 +73,7 @@ The availability and duplicate thresholds are described in the main v4 README. T
 
 `inputs/manual_review/` preserves the original human exports and the small comparison context required to interpret them after the Peru identity correction. Generated automatic catalogues are not included. `inputs/product_identifiers.csv.gz` preserves public product IDs, and `inputs/reserved_outlet_ids.json` preserves outlet-ID reservations. Neither contains discharge observations or availability arrays.
 
-The Venezuelan contributor metadata and same-provider coordinate evidence are retained as original source inputs. Five observation recoveries are also bundled: the IDEAM and INAMHI files missing or empty in the provider packaging, and the FIUNA and two MADES publisher downloads acquired later. Their source records are retained because deleting the old release would otherwise lose observations needed to reproduce v4.
+The Venezuelan contributor metadata and same-provider coordinate evidence are retained as original source inputs. Five observation recoveries are also bundled: the IDEAM and INAMHI files missing or empty in the provider packaging, and the FIUNA and two MADES publisher downloads acquired later. Bundling these files makes every required recovery available without an earlier release.
 
 `INPUT_MANIFEST.csv` records hashes of these immutable inputs and regression fixtures. `tests/expected_source_availability.csv.gz` stores expected counts and date-set hashes, `tests/expected_dga_records.csv` stores full normalized-record checksums, and `inputs/expected_release.json` stores the decided identities and source choices. `inputs/expected_discharge_samples.json.gz` contains fixed timestamp/value samples for all 14,455 products, used only to check rebuilt exports. A differing rebuild stops for inspection rather than silently changing the published dataset. Deliberately updating observations, inventories or selection rules requires reviewing and updating the regression expectations for the new version.
 

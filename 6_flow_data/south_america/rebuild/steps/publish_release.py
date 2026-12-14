@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish clean v4 tables from this run's raw-data assessment and identities."""
+"""Publish discharge tables from this run's raw-data assessment and identities."""
 from pathlib import Path
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -13,7 +13,7 @@ import unicodedata, subprocess
 PROJECT = PROJECT_ROOT
 SRC = WORK
 OUT = Path(os.environ["CAMELS_REBUILD_OUTPUT"])
-PLOT = OUT / "plots_v4_standalone"
+PLOT = OUT / "plots"
 csv.field_size_limit(50_000_000)
 
 
@@ -218,13 +218,13 @@ def fingerprint(rows):
 
 
 def main():
-    assert not OUT.exists(), "Do not overwrite an existing v4"
+    assert not OUT.exists(), "Do not overwrite an existing discharge release"
     OUT.mkdir()
-    (OUT / ".BUILDING").write_text("Rebuilt v4 is being checked.\n")
+    (OUT / ".BUILDING").write_text("Discharge release is being checked.\n")
     (PLOT / "inputs/map_boundaries").mkdir(parents=True)
     shutil.copy2(
         TEMPLATE
-        / "plots_v4_standalone/inputs/map_boundaries/ne_110m_admin_0_countries.geojson",
+        / "plots/inputs/map_boundaries/ne_110m_admin_0_countries.geojson",
         PLOT / "inputs/map_boundaries/ne_110m_admin_0_countries.geojson",
     )
     stabilize_product_ids()
@@ -683,7 +683,7 @@ def main():
         ],
     )
     state = dict(
-        version="v4",
+        version=json.loads((SUPPORT / "expected_release.json").read_text())["version"],
         release_date="2026-12-07",
         source_assessment_date="2026-12-03",
         source_release_manifest_sha256=sha(PACKAGE / "INPUT_MANIFEST.csv"),
@@ -810,7 +810,7 @@ def finish_release(state):
             left = sorted(map(packed, left))
             right = sorted(map(packed, right))
         assert left == right, (
-            "Rebuild differs from decided v4",
+            "Rebuild differs from the frozen release expectations",
             field,
             left if field not in {"manual_decisions"} else "",
         )
@@ -821,11 +821,11 @@ def finish_release(state):
         "requirements.txt",
         "validate_release.py",
         "provider_summary.csv",
-        "CAMELS-SPAT-SA-v4-filtering-and-duplicate-rules.docx",
+        "CAMELS-SPAT-SA-filtering-and-duplicate-rules.docx",
     ]:
         shutil.copy2(TEMPLATE / name, OUT / name)
     # Exported releases carry their own relative-path configuration. They can
-    # rebuild without importing the code repository or the archived v4.
+    # rebuild without importing the code repository or any archived release.
     from config import RAW_ROOT
     portable_settings = {
         "project_root": os.path.relpath(PROJECT, OUT),
@@ -840,8 +840,8 @@ def finish_release(state):
     title, body = release_readme.read_text(encoding="utf-8").split("\n", 1)
     release_readme.write_text(
         title + "\n\n> Rebuilt by the South America discharge workflow in camels_spat_sa. "
-        "The actual default paths are recorded in `discharge_build_config.json`; "
-        "they override the historical path table below. Run `python rebuild/rebuild.py --check` "
+        "The configured paths are recorded in `discharge_build_config.json`. "
+        "Run `python rebuild/rebuild.py --check` "
         "to check this exported copy.\n" + body,
         encoding="utf-8",
     )
@@ -851,9 +851,9 @@ def finish_release(state):
         "plot_data_availability.py",
         "plot_data_availability.ipynb",
     ]:
-        shutil.copy2(TEMPLATE / "plots_v4_standalone" / name, PLOT / name)
+        shutil.copy2(TEMPLATE / "plots" / name, PLOT / name)
     provenance = json.loads(
-        (TEMPLATE / "plots_v4_standalone/input_provenance.json").read_text()
+        (TEMPLATE / "plots/input_provenance.json").read_text()
     )
     for r in provenance["input_files"]:
         p = PLOT / r["copy"]

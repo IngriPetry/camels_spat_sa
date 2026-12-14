@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate daily and subdaily v4 availability plots from five local inputs.
+"""Regenerate daily and subdaily discharge availability plots from five local inputs.
 
 Run: python plot_data_availability.py
 Inputs are under inputs/. Figures and maps are written separately by timestep.
@@ -19,7 +19,7 @@ from matplotlib.colors import Normalize
 from matplotlib.collections import PolyCollection
 from matplotlib.ticker import MultipleLocator
 
-# Everything is read from this folder; no v4 directory is needed to run it.
+# Everything is read from this folder.
 ROOT = Path(__file__).resolve().parent
 INPUTS = ROOT / "inputs"
 BOUNDARIES = INPUTS / "map_boundaries/ne_110m_admin_0_countries.geojson"
@@ -525,7 +525,7 @@ def outlet_window_map(frame, start, end, outdir, minimum_years=None, strict=Fals
 
 
 def main():
-    # Verify local input copies before plotting; no original v4 folder is read.
+    # Verify local input copies before plotting.
     provenance = json.loads((ROOT / "input_provenance.json").read_text())
     for item in provenance["input_files"]:
         path = ROOT / item["copy"]
