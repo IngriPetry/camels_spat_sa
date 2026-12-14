@@ -59,10 +59,14 @@ decisions, and regression fixtures are retained under `rebuild/inputs/` and
 | Existing CAMELS-SPAT hourly integration and NetCDF routines | `../../python_cs_functions/time_processing.py` |
 
 `MIGRATION_MANIFEST.csv` records original paths and hashes before the path adapters
-were introduced. Scientific curation modules and all 50 immutable inputs remain
-byte-identical to their v4 counterparts. The copied historical validation report
-is evidence of the original run, not a claim that the migrated code was tested.
-New run logs are generated in the configured workspace and release.
+and credential redaction were introduced. Scientific curation modules remain
+byte-identical to their v4 counterparts. Of the 50 bundled inputs, the archived
+Venezuela `landing.html` has its embedded HydroShare Google Picker API key
+replaced with a placeholder. This browser integration is unused by the discharge
+rebuild; no station metadata or observations were changed. `rebuild/INPUT_MANIFEST.csv`
+records the sanitized file's size and checksum. The original migration hashes
+and copied historical validation report remain evidence of the original inputs
+and run. New run logs are generated in the configured workspace and release.
 
 ## Rebuilding and resuming
 

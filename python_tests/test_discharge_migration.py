@@ -4,6 +4,7 @@ import csv
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -32,7 +33,15 @@ class MigrationChecks(unittest.TestCase):
             rows = list(csv.DictReader(handle))
         self.assertEqual(len(rows), 50)
         for row in rows:
-            self.assertEqual(hashlib.sha256((BASE / "rebuild" / row["path"]).read_bytes()).hexdigest(), row["sha256"], row["path"])
+            data = (BASE / "rebuild" / row["path"]).read_bytes()
+            self.assertEqual(len(data), int(row["bytes"]), row["path"])
+            self.assertEqual(hashlib.sha256(data).hexdigest(), row["sha256"], row["path"])
+
+    def test_archived_webpage_has_no_google_api_key(self):
+        page = BASE / "rebuild/inputs/venezuela_metadata/landing.html"
+        data = page.read_bytes()
+        self.assertFalse(bool(re.search(rb"AIza[0-9A-Za-z_-]{35}", data)), page.name)
+        self.assertIn(b'const GOOGLE_PICKER_API_KEY = "REDACTED_GOOGLE_PICKER_API_KEY";', data)
 
     def test_generated_paths_do_not_overlap_inputs_or_each_other(self):
         with tempfile.TemporaryDirectory() as directory:
