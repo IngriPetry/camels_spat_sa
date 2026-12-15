@@ -11,11 +11,12 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "rebuild/src"))
-from config import SETTINGS
+from config import SETTINGS, TEMPLATE
 
 COUNTRIES = {
     "Argentina": "ARG", "Brazil": "BRA", "Chile": "CHL",
@@ -161,6 +162,13 @@ def create_metadata(release, output, create_folders=False, overwrite=False):
     if not overwrite and any((output / name).exists() for name in names):
         raise FileExistsError("Metadata already exists; use --overwrite only when intentionally rebuilding it")
     metadata, unavailable, products = build_tables(release)
+    preserved = preserve_temporal_metadata(output, metadata, products) if overwrite else 0
+    summary = output / "provider_summary.csv"
+    summary_source = release / "provider_summary.csv"
+    if not summary_source.is_file():
+        summary_source = TEMPLATE / "provider_summary.csv"
+    if not summary.exists() and not summary_source.is_file():
+        raise FileNotFoundError("No provider summary is available in the release or bundled template")
     inputs = [release / "delineation" / name for name in ["stations.csv", "station_crosswalk.csv"]]
     inputs += [release / g / name for g in ["daily", "subdaily"] for name in ["stations.csv", "products.csv"]]
     provenance = {
@@ -169,8 +177,12 @@ def create_metadata(release, output, create_folders=False, overwrite=False):
         "outlets": len(metadata), "products": len(products),
         "missing_hourly_counts": "Not calculated before temporal standardization",
         "time_zones": "Not inferred from country or coordinates",
+        "temporal_metadata_preserved_stations": preserved,
     }
     output.mkdir(parents=True, exist_ok=True)
+    if not summary.exists():
+        with summary_source.open("rb") as source, summary.open("xb") as destination:
+            shutil.copyfileobj(source, destination)
     write_csv(output / names[0], metadata)
     write_csv(output / names[1], unavailable, ["Country", "Station_id", "Missing", "Reason"])
     write_csv(output / names[2], products)
@@ -179,6 +191,56 @@ def create_metadata(release, output, create_folders=False, overwrite=False):
         for row in metadata:
             (output / "basin_data" / row["site_id"] / "observations").mkdir(parents=True, exist_ok=True)
     return provenance
+
+
+def preserve_temporal_metadata(output, metadata, products):
+    """Retain established temporal results only while their source products agree."""
+    if (output / "temporal_pilot/.BUILDING").exists():
+        raise ValueError("Temporal installation is incomplete; inspect it before rebuilding metadata")
+    path = output / "camels_spat_metadata.csv"
+    if not path.is_file():
+        return 0
+    old = index(read(path), "site_id")
+    fields = {"dv_flow_obs_timezone", "iv_flow_obs_timezone", "flow_obs_missing_daily", "flow_obs_missing_hourly"}
+    fields.update(k for row in old.values() for k in row if k.startswith(("daily_temporal_", "subdaily_temporal_")))
+    established = {sid for sid, row in old.items() if any(row.get(k, "") != "" for k in fields)}
+    new = index(metadata, "site_id")
+    if not established <= new.keys():
+        raise ValueError("A station with temporal results is absent from the new catalogue; reconcile it explicitly")
+    previous_path = output / "discharge_products.csv"
+    if established and not previous_path.is_file():
+        raise ValueError("Cannot preserve temporal results without their previous product index")
+    previous = read(previous_path) if previous_path.is_file() else []
+    old_products = {(p["timestep"], p["product_id"]): p for p in previous}
+    if len(old_products) != len(previous):
+        raise ValueError("Repeated product in the previous working index")
+    by_station = {}
+    for p in products:
+        by_station.setdefault(p["outlet_site_id"], []).append(p)
+    for sid in established:
+        old_keys = {(p["timestep"], p["product_id"]) for p in previous if p["outlet_site_id"] == sid}
+        current = by_station.get(sid, [])
+        if old_keys != {(p["timestep"], p["product_id"]) for p in current}:
+            raise ValueError(f"Products changed for a station with temporal results: {sid}")
+        for product in current:
+            before = old_products[product["timestep"], product["product_id"]]
+            if any(before.get(k) != v for k, v in product.items()):
+                raise ValueError(f"Source product changed for a station with temporal results: {sid}")
+        for key in ["daily_source", "subdaily_source", "daily_valid_measured_dates", "subdaily_valid_measured_dates"]:
+            if old[sid].get(key, "") != str(new[sid].get(key, "")):
+                raise ValueError(f"Source selection or availability changed for temporal metadata: {sid}/{key}")
+    # Retain links to unchanged working observations as well as their temporal results.
+    working_fields = {k for p in previous for k in p if k in {"working_data_path", "working_valid_dates_path"}}
+    for product in products:
+        before = old_products.get((product["timestep"], product["product_id"]), {})
+        unchanged = bool(before) and all(before.get(k) == v for k, v in product.items())
+        for key in working_fields:
+            product[key] = before.get(key, "") if unchanged else ""
+    for sid, row in new.items():
+        for key in sorted(fields):
+            if key not in row or sid in established:
+                row[key] = old.get(sid, {}).get(key, "")
+    return len(established)
 
 
 def main():

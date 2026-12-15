@@ -90,6 +90,65 @@ class MetadataChecks(unittest.TestCase):
         self.assertTrue((output / "basin_data/CL_001/observations").is_dir())
         self.assertFalse((output / "basin_data/CHL_CL_001").exists())
 
+    def test_provider_summary_is_created_but_existing_notes_are_not_overwritten(self):
+        output = self.root / "metadata"
+        supplied = b"source_key,notes\nCR2,release evidence\n"
+        (self.release / "provider_summary.csv").write_bytes(supplied)
+        metadata.create_metadata(self.release, output)
+        self.assertEqual((output / "provider_summary.csv").read_bytes(), supplied)
+        edited = b"source_key,notes\nCR2,user-reviewed evidence\n"
+        (output / "provider_summary.csv").write_bytes(edited)
+        metadata.create_metadata(self.release, output, overwrite=True)
+        self.assertEqual((output / "provider_summary.csv").read_bytes(), edited)
+
+    def test_missing_release_summary_uses_bundled_copy(self):
+        output = self.root / "metadata"
+        metadata.create_metadata(self.release, output)
+        self.assertEqual((output / "provider_summary.csv").read_bytes(), (metadata.TEMPLATE / "provider_summary.csv").read_bytes())
+
+    def prepare_temporal_results(self, output):
+        metadata.create_metadata(self.release, output)
+        rows = metadata.read(output / "camels_spat_metadata.csv")
+        rows[0].update(dv_flow_obs_timezone="UTC", flow_obs_missing_daily="4",
+                       daily_temporal_status="pilot_complete", daily_temporal_missing_day_basis="documented basis")
+        metadata.write_csv(output / "camels_spat_metadata.csv", rows)
+        products = metadata.read(output / "discharge_products.csv")
+        for p in products:
+            p.update(working_data_path=f"basin_data/CL_001/observations/{p['product_id']}.csv.gz",
+                     working_valid_dates_path=f"basin_data/CL_001/observations/{p['product_id']}.npz")
+        metadata.write_csv(output / "discharge_products.csv", products)
+        return rows, products
+
+    def test_overwrite_retains_temporal_results_and_working_paths(self):
+        output = self.root / "metadata"
+        rows, products = self.prepare_temporal_results(output)
+        report = metadata.create_metadata(self.release, output, overwrite=True)
+        after = metadata.read(output / "camels_spat_metadata.csv")[0]
+        for key in ["dv_flow_obs_timezone", "flow_obs_missing_daily", "daily_temporal_status", "daily_temporal_missing_day_basis"]:
+            self.assertEqual(after[key], rows[0][key])
+        self.assertEqual(metadata.read(output / "discharge_products.csv"), products)
+        self.assertEqual(report["temporal_metadata_preserved_stations"], 1)
+
+    def test_changed_source_refuses_to_reuse_temporal_results(self):
+        output = self.root / "metadata"
+        self.prepare_temporal_results(output)
+        before = {p.name:p.read_bytes() for p in output.iterdir() if p.is_file()}
+        path = self.release / "daily/products.csv"
+        rows = metadata.read(path)
+        rows[0]["aggregation"] = "daily_mean"
+        write(path, rows)
+        with self.assertRaisesRegex(ValueError, "Source product changed"):
+            metadata.create_metadata(self.release, output, overwrite=True)
+        self.assertEqual(before, {p.name:p.read_bytes() for p in output.iterdir() if p.is_file()})
+
+    def test_incomplete_temporal_installation_blocks_metadata_overwrite(self):
+        output = self.root / "metadata"
+        self.prepare_temporal_results(output)
+        (output / "temporal_pilot").mkdir()
+        (output / "temporal_pilot/.BUILDING").write_text("pending")
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            metadata.create_metadata(self.release, output, overwrite=True)
+
 
 if __name__ == "__main__":
     unittest.main()

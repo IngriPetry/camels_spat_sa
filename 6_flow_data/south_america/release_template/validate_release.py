@@ -587,7 +587,7 @@ def main():
             and {r["site_id"] for r in selected} == keep
         )
         assert all(r == by_id[r["site_id"]] for r in selected)
-    plots = ROOT / "plots"
+    plots = ROOT / "plot_standalone"
     provenance = json.loads((plots / "input_provenance.json").read_text())
     assert len(provenance["input_files"]) == 5
     for item in provenance["input_files"]:

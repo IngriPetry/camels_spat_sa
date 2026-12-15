@@ -34,8 +34,9 @@ environment, avoiding inherited settings from a different Conda environment.
 | Original observations | `../ALL_RAW_DATA_CAMELS_SPAT_SA_Q/` |
 | Generated workspace | `../processing_data/temp/discharge_rebuild/` |
 | Curated native-data release | `../processing_data/release/discharge/` |
-| CAMELS-SPAT metadata | `../processing_data/camels-spat-data/` |
-| Station working observations | `../processing_data/camels-spat-data/basin_data/<site_id>/observations/` |
+| CAMELS-SPAT-SA metadata | `../processing_data/camels-spat-sa-data/` |
+| Provider timing and statistic notes | `../processing_data/camels-spat-sa-data/provider_summary.csv` |
+| Station working observations | `../processing_data/camels-spat-sa-data/basin_data/<site_id>/observations/` |
 
 Raw observations and archived releases are protected from writes. Rebuild
 subprocesses also reject reads from archived releases. The bulk provider collection
@@ -113,18 +114,26 @@ temporal processing establishes them.
 
 Station observation directories can be created empty with `metadata --create-folders`.
 The `stations` command creates and fills them with the curated source products.
-Rebuilding metadata over an existing
-file requires an explicit `--overwrite`; this avoids erasing later manual or
-delineation results accidentally.
+Rebuilding metadata over an existing file requires an explicit `--overwrite`.
+Existing time zones, missing-day/hour counts, temporal-status columns and links
+to unchanged working products are retained. If a station with temporal results
+has changed source products, selection or availability, rebuilding stops for
+explicit reconciliation rather than carrying stale temporal results forward.
+An incomplete temporal installation also blocks metadata replacement.
+
+For a new working folder, metadata setup copies `provider_summary.csv` from the
+release, falling back to the bundled template. An existing working summary is
+left unchanged, including manually reviewed evidence and notes.
 
 ## Station working files
 
 The station layout follows the original repository's `observations` naming:
 
 ```text
-camels-spat-data/
+camels-spat-sa-data/
 ├── camels_spat_metadata.csv
 ├── discharge_products.csv
+├── provider_summary.csv
 └── basin_data/
     └── <site_id>/
         └── observations/
@@ -153,8 +162,12 @@ directory. Copying native products does not perform temporal standardization.
 ## Temporal processing boundary
 
 The reproduced release retains native source clocks and daily statistics. It is
-not a standardized hourly NetCDF release. The migrated `provider_summary.csv`
-documents evidence and unresolved clock/statistic questions. The metadata bridge
+not a standardized hourly NetCDF release. The working `provider_summary.csv` in
+the configured `metadata_root` documents provider time conventions, daily
+statistics, reporting intervals and supporting evidence. Use these notes when
+implementing temporal processing, preserving the distinctions between verified
+conventions and explicitly unresolved details. A bundled copy is also retained
+in `release_template/`. The metadata bridge
 does not assume a time zone, turn daily minima/maxima into means, combine
 naturalized and observed flow, or automatically stitch products.
 
@@ -163,5 +176,86 @@ versus missing flow, boundary windows, duplicate timestamps, and NetCDF round
 trips. Its pandas-3 frequency spelling, all-missing sums, unsupported terminal
 hour, and nearest-observation boundary handling have been corrected. Applying
 these routines to South America requires reviewed provider/product temporal
-interpretation and quality mappings. Legacy USA/Canada download notebooks and
+interpretation from the provider summary and quality mappings. Downloads and
+dataset updates are deferred. Legacy USA/Canada download notebooks and
 the whole-dataset publication script are not South America entry points.
+
+Availability figures, maps and standardized-discharge time-series plots are
+stored under the configured release's `plot_standalone/` folder.
+
+## French Guiana daily temporal pilot
+
+The first temporal adapter uses the documented HydroPortail/Hub'Eau UTC calendar
+day: 00:00 UTC on the labeled day to 00:00 UTC the next calendar day. It runs on
+three stations by default: `GF_50410001`, `GF_51430001`, and `GF_52410001`.
+Each station's mean (`QmnJ`), minimum (`QINnJ`) and maximum (`QIXnJ`) remain
+separate products. The adapter checks the convention in the working
+`provider_summary.csv` before processing.
+
+```bash
+python -B 6_flow_data/run_south_america.py temporal-pilot
+python -B 6_flow_data/run_south_america.py temporal-pilot --validate-only
+```
+
+Use repeated `--station SITE_ID` options to choose a different small station
+set. Every selected station must have exactly one main-provider product of each
+daily statistic. Existing pilot outputs are never overwritten. This pilot does
+not add hourly processing or extend the observation snapshot.
+
+For each product, the station's `observations/` folder gains
+`<site_id>_daily_<product_id>_standardized.csv` and `.nc`. Both represent an
+uninterpolated daily calendar covering the original product's date span.
+`q_obs` is discharge in m³/s. Zero is retained; missing or excluded values are
+NaN. `observation_status` distinguishes absent source dates (0), admitted dates
+(1), and dates excluded by the existing curated mask (2). Every original source
+field is preserved with a `source_` prefix, including quality codes, labels,
+original L/s values and source provenance. The existing m³/s conversion is
+checked against the L/s values and is not applied again. No additional provider
+quality-code interpretation is introduced by this adapter.
+
+NetCDF time coordinates mark interval starts; `time_bnds` records the full UTC
+day. `q_obs.cell_methods` identifies `mean`, `minimum`, or `maximum`. The output
+index records units, statistic, paths and hashes. Both formats are read back and
+checked against every original field, admitted value, date and interval bound.
+
+The working data root gains `temporal_pilot/products.csv`,
+`temporal_pilot/validation_report.json` and a byte-for-byte backup of the master
+metadata at `temporal_pilot/metadata_before.csv`. The master metadata gains UTC
+daily time zones, `daily_temporal_status=pilot_complete` and daily missing-date
+counts for the selected stations only. Missing dates mean no admitted value in
+**any of that station's three daily statistics** between its first and last
+admitted dates; these are not mean-only completeness counts. A separate
+`daily_temporal_missing_day_basis` column records this definition. Subdaily time
+zones and missing-hour counts remain untouched. Other stations' existing fields
+are preserved, with the new pilot-status columns left blank.
+
+An interrupted installation retains a `.BUILDING` marker and its metadata
+backup for inspection. `--validate-only` checks source hashes, exported hashes,
+CSV/NetCDF contents, provider-summary integrity and the selected metadata fields
+without rewriting files. Downloading and updating datasets remain deferred.
+
+### Time-series plots from the pilot NetCDFs
+
+```bash
+python -B 6_flow_data/run_south_america.py plot-timeseries
+```
+
+This reads the nine standardized NetCDFs identified by the pilot report and
+checks their hashes, identities, units and UTC bounds. It creates 15 PNGs in
+`../processing_data/release/discharge/plot_standalone/timeseries/`: one full-record
+plot per product, one comparison of all three statistics per station, and one
+comparison covering each station's latest 730 calendar days. Missing values
+break lines; observations are not resampled or interpolated. Open `index.html`
+in that folder to browse the plots. `timeseries_manifest.json` records input and
+figure hashes. Existing figures require `--overwrite` to regenerate. At the
+default release destination, plot regeneration also updates the generated-file
+entries in `MANIFEST.csv` and reruns the release validator. Checksums of unchanged
+source observations are retained. The release remains marked incomplete if
+validation fails. A custom plot folder outside a release requires no release
+manifest update.
+
+The exported `plot_standalone/plot_discharge_timeseries.py` also runs directly
+with `--root /path/to/camels-spat-sa-data` and an optional `--output` path.
+Keep its companion `release_integrity.py` in the same folder.
+The native-data release builder creates the availability plots; time-series
+plots are generated separately after temporal processing produces NetCDFs.

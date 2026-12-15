@@ -38,6 +38,7 @@ env/
 /ALL_RAW_DATA_CAMELS_SPAT_SA_Q/
 /processing_data/
 /camels-spat-data/
+/camels-spat-sa-data/
 /basin_data/
 /temp/
 /backups/

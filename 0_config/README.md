@@ -5,6 +5,8 @@ The file contains a brief explanation of its own structure.
 
 The South America discharge workflow uses `discharge_south_america.json`.
 Its paths are relative to the repository root and direct generated files to
-the sibling `processing_data/` directory. The legacy `config.txt` still
+the sibling `processing_data/` directory. `metadata_root` points to
+`../processing_data/camels-spat-sa-data/`, which holds the master metadata,
+provider summary and station observation folders. The legacy `config.txt` still
 describes the original North America processing stages. See
 `../6_flow_data/south_america/README.md` before running either workflow.

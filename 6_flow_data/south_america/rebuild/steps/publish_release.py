@@ -13,7 +13,7 @@ import unicodedata, subprocess
 PROJECT = PROJECT_ROOT
 SRC = WORK
 OUT = Path(os.environ["CAMELS_REBUILD_OUTPUT"])
-PLOT = OUT / "plots"
+PLOT = OUT / "plot_standalone"
 csv.field_size_limit(50_000_000)
 
 
@@ -224,7 +224,7 @@ def main():
     (PLOT / "inputs/map_boundaries").mkdir(parents=True)
     shutil.copy2(
         TEMPLATE
-        / "plots/inputs/map_boundaries/ne_110m_admin_0_countries.geojson",
+        / "plot_standalone/inputs/map_boundaries/ne_110m_admin_0_countries.geojson",
         PLOT / "inputs/map_boundaries/ne_110m_admin_0_countries.geojson",
     )
     stabilize_product_ids()
@@ -849,11 +849,13 @@ def finish_release(state):
         "README.md",
         "requirements.txt",
         "plot_data_availability.py",
+        "plot_discharge_timeseries.py",
+        "release_integrity.py",
         "plot_data_availability.ipynb",
     ]:
-        shutil.copy2(TEMPLATE / "plots" / name, PLOT / name)
+        shutil.copy2(TEMPLATE / "plot_standalone" / name, PLOT / name)
     provenance = json.loads(
-        (TEMPLATE / "plots/input_provenance.json").read_text()
+        (TEMPLATE / "plot_standalone/input_provenance.json").read_text()
     )
     for r in provenance["input_files"]:
         p = PLOT / r["copy"]

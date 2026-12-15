@@ -32,7 +32,7 @@ The source observations were assessed through 3 December 2026, with each collect
 - `delineation/station_crosswalk.csv`: links each daily/subdaily station ID to its unique delineation ID.
 - [delineation/previous_run_status/README.md](delineation/previous_run_status/README.md): historical v1 delineation statuses matched to the current outlets, with failed/unfinished follow-up lists and unresolved associations.
 - `delineation/data_availability.csv`: effective years for the selected outlet source in 1980–2019, 1990–2019 and 2000–2019.
-- `plots/`: the editable notebook, batch plotting script, five local inputs and final figures/maps.
+- `plot_standalone/`: the editable notebook, batch plotting script, five local inputs and final figures/maps.
 - [dams/README.md](dams/README.md): supplied GDW v1.0 dam inventory, South American attribute tables and map. This ancillary assessment does not change station selection.
 - `rebuild/`: raw-data rebuild code, immutable source metadata, saved choices and regression checks. See `rebuild/README.md`.
 - `data_dictionary.csv`: definitions and units of every published table column.
@@ -97,7 +97,12 @@ For these spatial selections only, valid dates are pooled across daily and subda
 
 ## Figures and editable notebook
 
-Open `plots/plot_data_availability.ipynb` or run `python plots/plot_data_availability.py`. The plotting folder can be moved by itself after installing its listed packages. It reads its own five bundled inputs.
+After temporal processing, `plot_standalone/plot_discharge_timeseries.py` can
+plot the standardized daily NetCDFs using `--root /path/to/camels-spat-sa-data`.
+Its output gallery is `plot_standalone/timeseries/index.html`. These station
+time series are separate from the native-data availability summaries below.
+
+Open `plot_standalone/plot_data_availability.ipynb` or run `python plot_standalone/plot_data_availability.py`. The plotting folder can be moved by itself after installing its listed packages. It reads its own five bundled inputs.
 
 The package contains 64 individual PNGs: 32 daily/subdaily distribution and rolling-window figures, three minimum-data requirement curves, 24 daily/subdaily maps and five outlet maps. The existing 20- and 30-year rolling-window plots count stations with at least ten effective years. The new curves test minimum effective-year requirements in 1980–2019, 1990–2019 and 2000–2019 for daily stations, subdaily stations and unique outlets. These are sensitivity analyses, not additional catalogue filters. Maps use `plasma_r`; stations below a displayed selection threshold are grey. No PDFs are produced.
 

@@ -1,5 +1,36 @@
 # CAMELS-SPAT-SA discharge plots
 
+The release plotting folder is named `plot_standalone/`. It contains availability
+figures/maps and, after running the temporal pilot plotter, NetCDF time-series
+plots under `timeseries/`.
+
+## NetCDF time-series plots
+
+Run the following with the working data root that contains the completed
+`temporal_pilot/validation_report.json` and standardized station NetCDFs:
+
+```bash
+python plot_discharge_timeseries.py --root /path/to/camels-spat-sa-data
+```
+
+It produces one full-record plot for each of the nine pilot NetCDFs, a
+three-statistic comparison for each station, and a comparison of each station's
+latest 730 calendar days: 15 PNGs in total. Open `timeseries/index.html` for the
+gallery. The lines preserve missing-data gaps; no interpolation or temporal
+aggregation is performed. Input NetCDF checksums, units and time bounds are
+checked before plotting. `timeseries/timeseries_manifest.json` records the
+input and plot hashes. Use `--output` to choose another destination or
+`--overwrite` to regenerate existing plot files.
+
+When the destination is inside a completed release, the script updates the
+manifest entries for the generated files and runs the release validator before
+clearing the `.BUILDING` marker. Existing source-data checksums are preserved.
+If validation fails, the incomplete marker remains for inspection. An output
+folder outside the release needs no release integrity update. Keep the companion
+`release_integrity.py` beside the script when moving this plotting package.
+
+## Availability figures and maps
+
 This folder contains an editable notebook, a batch script and five local data inputs. It produces discharge availability figures and simulation-window tests: 7,166 daily stations, 4,074 subdaily stations and a spatial catalogue of 8,574 unique outlets. The files can be moved independently of the main release. No raw observations, other project versions or internet connection are required after installing the listed Python packages.
 
 ## Use
